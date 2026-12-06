@@ -46,6 +46,16 @@ main{max-width:860px;margin:0 auto;padding:16px max(4vw,14px) 120px}
 .chip{font-size:13px;font-weight:700;border-radius:99px;padding:3px 10px;background:var(--brand2);color:var(--brand);white-space:nowrap}
 .chip.r{background:var(--red2);color:var(--red)}
 .chip.g{background:transparent;border:1px solid var(--line);color:var(--mut)}
+.chip.b{background:light-dark(#e2ecf8,#16263a);color:light-dark(#22558f,#8dbbf0)}
+.chip.n{background:light-dark(#fbefd9,#36290f);color:light-dark(#8a5300,#f3bf62)}
+.dc.pr{border-inline-start:4px solid light-dark(#2f6fb5,#6ea6e6)}.dc.nt{border-inline-start:4px solid light-dark(#c98a12,#e0a43a)}
+.btn.blue{background:light-dark(#2f6fb5,#6ea6e6)}.btn.amb{background:light-dark(#b87908,#e0a43a)}
+.bar3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:min(560px,100%)}
+.bar3 .btn{width:auto;padding:0 6px;font-size:17px}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px;margin-bottom:10px}
+.seg button{border:0;background:none;border-radius:9px;min-height:44px;font-weight:700;color:var(--mut)}
+.seg button.on{color:#fff;background:var(--brand)}.seg button.on.op{background:var(--red)}.seg button.on.pr{background:light-dark(#2f6fb5,#6ea6e6)}.seg button.on.nt{background:light-dark(#b87908,#e0a43a)}
+.slh{font-weight:700;font-size:15px;margin:10px 0 2px;color:var(--mut)}
 .back{background:none;border:0;color:var(--brand);font-weight:700;padding:8px 0;min-height:44px}
 .phead{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
 .phead h2{font-size:30px;line-height:1.1;margin:0 0 4px}
@@ -166,6 +176,8 @@ label.f textarea{min-height:110px;resize:vertical;line-height:1.5}
 .r-cl{font-size:15.5px;margin:18px 0 0}
 .r-sig{margin-top:auto;align-self:flex-end;padding:12px 0 4px;width:230px;text-align:center;font-size:14px;line-height:1.35}
 .r-sig img{max-width:220px;max-height:140px;display:block;margin:0 auto 2px}
+.sec{flex:none}.sec+.sec{margin-top:26px}
+.sec-h{font-size:19px;font-weight:700;margin:0 0 10px}
 .dt{width:100%;border-collapse:collapse;table-layout:fixed;font-size:13.5px;line-height:1.5}
 .dt th{background:#111;color:#fff;font-weight:700;padding:7px 6px;text-align:right;font-size:14px}
 .dt td{border:1px solid #9a9a9a;padding:6px;vertical-align:top;text-align:right;word-wrap:break-word}
@@ -276,7 +288,11 @@ async function dropImgs(ids){ids=(ids||[]).filter(okId);if(ids.length)try{await 
 const S=()=>D.settings.main||{};
 const logoSrc=()=>S().logoId?imgUrl(S().logoId):LOGO;
 const bannerSrc=()=>S().bannerId?imgUrl(S().bannerId):BANNER;
-const defsOf=pid=>Object.values(D.defects).filter(d=>d.projectId===pid).sort((a,b)=>(b.no||0)-(a.no||0));
+const KINDS={defect:{l:'ליקוי',pl:'ליקויים',chip:'r',cls:'op'},progress:{l:'התקדמות',pl:'עדכוני התקדמות',chip:'b',cls:'pr'},note:{l:'דגש',pl:'דגשים',chip:'n',cls:'nt'}};
+const kindOf=d=>KINDS[d&&d.kind]?d.kind:'defect';
+const entsOf=pid=>Object.values(D.defects).filter(d=>d.projectId===pid).sort((a,b)=>(b.created||'').localeCompare(a.created||'')||(b.updated||0)-(a.updated||0));
+const defsOf=pid=>Object.values(D.defects).filter(d=>d.projectId===pid&&kindOf(d)==='defect').sort((a,b)=>(b.no||0)-(a.no||0));
+const nextNo=pid=>Math.max(0,...defsOf(pid).map(d=>d.no||0))+1;
 const repsOf=pid=>Object.values(D.reports).filter(r=>r.projectId===pid).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.updated||0)-(a.updated||0));
 function stats(pid){const ds=defsOf(pid),f=ds.filter(d=>d.fixed);return{all:ds.length,fixed:f.length,open:ds.length-f.length,doc:f.filter(d=>d.fixDoc).length}}
 let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),3200)}
@@ -300,7 +316,7 @@ function render(){
     <button type="button" class="lnk" data-act="signup">פעם ראשונה? יצירת חשבון</button>
     <button type="button" class="lnk" data-act="forgot">שכחתי סיסמה</button></form>`;return}
   if(V.view==='project'&&D.projects[V.pid]){m.innerHTML=projectView();renderDefList();bar.hidden=false;
-    bar.innerHTML=V.tab==='defects'?'<button class="btn" data-act="new-defect">+ ליקוי חדש</button>':'<button class="btn" data-act="new-report">+ דוח פיקוח חדש</button>';return}
+    bar.innerHTML=V.tab==='defects'?'<div class="bar3"><button class="btn" data-act="new-entry" data-id="defect">+ ליקוי</button><button class="btn blue" data-act="new-entry" data-id="progress">+ התקדמות</button><button class="btn amb" data-act="new-entry" data-id="note">+ דגש</button></div>':'<button class="btn" data-act="new-report">+ דוח פיקוח חדש</button>';return}
   V.view='home';m.innerHTML=homeView();bar.hidden=false;bar.innerHTML='<button class="btn" data-act="new-project">+ פרויקט חדש</button>';
 }
 function homeView(){
@@ -313,35 +329,39 @@ function homeView(){
     <span class="chip g">${r?'דוח אחרון '+fmt(r.date):'אין דוחות'}</span></div></button>`}).join('')}</div>`;
 }
 function projectView(){
-  const p=D.projects[V.pid],s=stats(p.id),reps=repsOf(p.id);
+  const p=D.projects[V.pid],s=stats(p.id),reps=repsOf(p.id),ents=entsOf(p.id);
+  const nk=k=>ents.filter(d=>kindOf(d)===k).length;
   const head=`<button class="back" data-act="home">→ כל הפרויקטים</button>
   <div class="phead"><div class="row"><div><h2>${esc(p.name||'ללא שם')}</h2><div class="meta">${esc(p.address||'')}${p.startDate?' · תחילת פיקוח '+fmt(p.startDate):''}</div></div><button class="btn sec sm" data-act="edit-project">עריכה</button></div>
   <div class="stats"><div class="stat"><b>${s.all}</b><span>ליקויים</span></div><div class="stat o"><b>${s.open}</b><span>פתוחים</span></div><div class="stat f"><b>${s.fixed}</b><span>תוקנו</span></div><div class="stat"><b>${s.doc}</b><span>תיקון מתועד</span></div></div></div>
-  <div class="tabs"><button class="${V.tab==='defects'?'on':''}" data-act="tab" data-id="defects">ליקויים (${s.all})</button><button class="${V.tab==='reports'?'on':''}" data-act="tab" data-id="reports">דוחות (${reps.length})</button></div>`;
+  <div class="tabs"><button class="${V.tab==='defects'?'on':''}" data-act="tab" data-id="defects">רישומים מהשטח (${ents.length})</button><button class="${V.tab==='reports'?'on':''}" data-act="tab" data-id="reports">דוחות (${reps.length})</button></div>`;
   if(V.tab==='reports'){
     if(!reps.length)return head+'<div class="empty"><b>אין עדיין דוחות</b>דוח מרכז את התקדמות העבודה והליקויים שתבחרו, ומופק כ-PDF ללקוח.</div>';
-    return head+`<div class="cards">${reps.map(r=>`<div class="rc"><div class="x"><b>${esc(r.title||'דוח פיקוח')}</b><span class="meta">${fmt(r.date)} · ${(r.defectIds||[]).filter(i=>D.defects[i]).length} ליקויים</span></div>
+    return head+`<div class="cards">${reps.map(r=>`<div class="rc"><div class="x"><b>${esc(r.title||'דוח פיקוח')}</b><span class="meta">${fmt(r.date)} · ${(r.defectIds||[]).filter(i=>D.defects[i]).length} רישומים</span></div>
       <button class="btn sec sm" data-act="edit-report" data-id="${esc(r.id)}">עריכה</button><button class="btn sm" data-act="preview" data-id="${esc(r.id)}">PDF</button></div>`).join('')}</div>`;
   }
   const f=V.filter;
-  return head+`<div class="flt"><button class="${f==='all'?'on':''}" data-act="flt" data-id="all">הכל ${s.all}</button><button class="${f==='open'?'on':''}" data-act="flt" data-id="open">פתוחים ${s.open}</button><button class="${f==='fixed'?'on':''}" data-act="flt" data-id="fixed">תוקנו ${s.fixed}</button>
+  const fb=(id,l,n)=>`<button class="${f===id?'on':''}" data-act="flt" data-id="${id}">${l} ${n}</button>`;
+  return head+`<div class="flt">${fb('all','הכל',ents.length)}${fb('open','ליקויים פתוחים',s.open)}${fb('fixed','ליקויים שתוקנו',s.fixed)}${fb('progress','התקדמות',nk('progress'))}${fb('note','דגשים',nk('note'))}
   <input id="q" type="search" placeholder="חיפוש בנושא, מיקום או תיאור" value="${esc(V.q)}" aria-label="חיפוש"></div><div class="cards" id="dlist"></div>`;
 }
 function renderDefList(){
   const el=$('#dlist');if(!el)return;
-  const q=V.q.trim();let ds=defsOf(V.pid);
-  if(V.filter==='open')ds=ds.filter(d=>!d.fixed);if(V.filter==='fixed')ds=ds.filter(d=>d.fixed);
+  const q=V.q.trim(),all=entsOf(V.pid);let ds=all;const F=V.filter;
+  if(F==='open')ds=ds.filter(d=>kindOf(d)==='defect'&&!d.fixed);if(F==='fixed')ds=ds.filter(d=>kindOf(d)==='defect'&&d.fixed);
+  if(F==='progress'||F==='note')ds=ds.filter(d=>kindOf(d)===F);
   if(q)ds=ds.filter(d=>[d.topic,d.location,d.desc,d.fixNote].join(' ').includes(q));
-  if(!ds.length){el.innerHTML=defsOf(V.pid).length?'<div class="empty">אין ליקויים שתואמים לסינון</div>':'<div class="empty"><b>אין עדיין ליקויים</b>לחצו על "ליקוי חדש", צלמו, וכתבו מה נדרש לתקן.</div>';return}
-  el.innerHTML=ds.map(d=>`<button class="dc ${d.fixed?'fx':'op'}" data-act="edit-defect" data-id="${esc(d.id)}">${thumb((d.photos||[])[0])}
-   <div><div class="t">#${esc(d.no)} ${esc(d.topic||'ללא נושא')} <em>· ${esc(d.location||'')}</em></div><p>${esc(d.desc||'')}</p><div class="chips">
-   ${d.fixed?`<span class="chip">תוקן${d.fixedDate?' '+fmt(d.fixedDate):''}</span>${d.fixDoc?'<span class="chip">תיקון מתועד</span>':'<span class="chip g">ללא תיעוד תיקון</span>'}`:'<span class="chip r">פתוח</span>'}
-   ${(d.photos||[]).length?`<span class="chip g">${d.photos.length} תמונות</span>`:''}</div></div></button>`).join('');
+  if(!ds.length){el.innerHTML=all.length?'<div class="empty">אין רישומים שתואמים לסינון</div>':'<div class="empty"><b>אין עדיין רישומים</b>"ליקוי" למעקב תיקון, "התקדמות" לעדכון הנציגות, "דגש" להנחיה לקבלן.</div>';return}
+  el.innerHTML=ds.map(d=>{const k=kindOf(d),K=KINDS[k],isD=k==='defect';
+   return `<button class="dc ${isD?(d.fixed?'fx':'op'):K.cls}" data-act="edit-defect" data-id="${esc(d.id)}">${thumb((d.photos||[])[0])}
+   <div><div class="t">${isD?'#'+esc(d.no)+' ':''}${esc(d.topic||'ללא נושא')} <em>· ${esc(d.location||'')}</em></div><p>${esc(d.desc||'')}</p><div class="chips">
+   ${isD?(d.fixed?`<span class="chip">ליקוי · תוקן${d.fixedDate?' '+fmt(d.fixedDate):''}</span>${d.fixDoc?'<span class="chip">תיקון מתועד</span>':'<span class="chip g">ללא תיעוד תיקון</span>'}`:'<span class="chip r">ליקוי · פתוח</span>'):`<span class="chip ${K.chip}">${K.l}</span>`}
+   ${d.created?`<span class="chip g">${fmt(d.created)}</span>`:''}${(d.photos||[]).length?`<span class="chip g">${d.photos.length} תמונות</span>`:''}</div></div></button>`}).join('');
 }
 
 /* ---------- sheets ---------- */
 let SH=null;// {kind, o, dirty, added:[], removed:[]}
-function openSheet(kind,o,title){SH={kind,o,dirty:false,added:[],removed:[]};$('#shT').textContent=title;drawSheet();$('#ov').classList.add('on');$('#shB').scrollTop=0}
+function openSheet(kind,o,title){SH={kind,o,dirty:false,added:[],removed:[]};$('#shT').textContent=kind==='defect'?entTitle(o):title;drawSheet();$('#ov').classList.add('on');$('#shB').scrollTop=0}
 async function closeSheet(force){
   if(!SH)return;
   if(!force&&SH.dirty&&!(await ask('לסגור בלי לשמור את השינויים?','סגירה בלי שמירה',true)))return;
@@ -358,30 +378,39 @@ function drawSheet(){
     <label class="f"><span>תאריך תחילת פיקוח</span><input type="date" data-f="startDate" value="${esc(o.startDate)}"></label>`;
     f=`<button class="btn" data-act="sh-save">שמירה</button>${D.projects[o.id]?'<button class="btn dan" data-act="sh-del">מחיקת פרויקט</button>':''}`;
   }else if(k==='defect'){
-    const topics=[...new Set([...defsOf(o.projectId).map(d=>d.topic).filter(Boolean),...DEF_TOPICS])].slice(0,12);
-    b=`<div class="box"><h4>תמונות הליקוי</h4><div class="pg-grid" id="g-photos">${photoGrid('photos')}</div></div>
+    const topics=[...new Set([...entsOf(o.projectId).map(d=>d.topic).filter(Boolean),...DEF_TOPICS])].slice(0,12);
+    const k=kindOf(o),isD=k==='defect';
+    const descL={defect:'תיאור הליקוי והנדרש מהקבלן',progress:'מה בוצע / מצב העבודה',note:'הדגש או ההנחיה לקבלן'}[k];
+    const descP={defect:'מה נמצא ומה על הקבלן לבצע',progress:'למשל: הושלמה צביעה של יד ראשונה בחזית המערבית',note:'למשל: על הקבלן להקפיד על גובה אחיד בין הפסיפסים'}[k];
+    b=`<div class="seg">${Object.entries(KINDS).map(([id,K])=>`<button type="button" class="${k===id?'on '+K.cls:''}" data-act="kind" data-id="${id}">${K.l}</button>`).join('')}</div>
+    <div class="meta" style="margin:-4px 0 12px">${{defect:'נכנס לטבלת מעקב הליקויים, עם סטטוס תיקון ותיעוד.',progress:'נכנס לפרק "התקדמות העבודות" בדוח, לעדכון הנציגות.',note:'נכנס לפרק "דגשים והנחיות לקבלן" בדוח.'}[k]}</div>
+    <div class="box"><h4>תמונות</h4><div class="pg-grid" id="g-photos">${photoGrid('photos')}</div></div>
     <label class="f"><span>נושא</span><input data-f="topic" value="${esc(o.topic)}" list="tl" placeholder="למשל: חזית"></label>
     <div class="tc">${topics.map(t=>`<button type="button" data-act="topic" data-v="${esc(t)}">${esc(t)}</button>`).join('')}</div>
     <label class="f"><span>מיקום</span><input data-f="location" value="${esc(o.location)}" placeholder="למשל: קומה 7, דירה 24, כללי"></label>
-    <label class="f"><span>תיאור הליקוי והנדרש מהקבלן</span><textarea data-f="desc" placeholder="מה נמצא ומה על הקבלן לבצע">${esc(o.desc)}</textarea></label>
+    <label class="f"><span>${descL}</span><textarea data-f="desc" placeholder="${descP}">${esc(o.desc)}</textarea></label>
     <label class="f"><span>תאריך רישום</span><input type="date" data-f="created" value="${esc(o.created)}"></label>
-    <div class="box ${o.fixed?'fixon':''}" id="fixsec"><h4>סטטוס תיקון</h4>
+    <div class="box ${o.fixed?'fixon':''}" id="fixsec" ${isD?'':'hidden'}><h4>סטטוס תיקון</h4>
       <label class="tg"><input type="checkbox" data-f="fixed" ${o.fixed?'checked':''}><span>הליקוי תוקן<small>יופיע בדוח כ"תוקן" עם תאריך התיקון</small></span></label>
       <div class="fixbox"><label class="f"><span>תאריך תיקון</span><input type="date" data-f="fixedDate" value="${esc(o.fixedDate)}"></label>
       <label class="tg"><input type="checkbox" data-f="fixDoc" ${o.fixDoc?'checked':''}><span>יש תיעוד לתיקון<small>מסומן אוטומטית כשמוסיפים תמונת תיקון</small></span></label>
       <div class="pg-grid" id="g-fixPhotos" style="margin-bottom:14px">${photoGrid('fixPhotos')}</div>
       <label class="f"><span>הערת תיקון (לא חובה)</span><input data-f="fixNote" value="${esc(o.fixNote)}" placeholder="למשל: נבדק בביקור, תקין"></label></div></div>`;
-    f=`<button class="btn" data-act="sh-save">שמירת ליקוי</button>${D.defects[o.id]?'<button class="btn dan" data-act="sh-del">מחיקה</button>':''}`;
+    f=`<button class="btn" data-act="sh-save">שמירה</button>${D.defects[o.id]?'<button class="btn dan" data-act="sh-del">מחיקה</button>':''}`;
   }else if(k==='report'){
-    const ds=defsOf(o.projectId).slice().sort((a,b)=>a.no-b.no),sel=new Set(o.defectIds||[]);
+    const all=entsOf(o.projectId),sel=new Set(o.defectIds||[]),inRep={};
+    repsOf(o.projectId).filter(r=>r.id!==o.id).forEach(r=>(r.defectIds||[]).forEach(i=>{if(!inRep[i]||(r.date||'')>inRep[i])inRep[i]=r.date||''}));
+    const was=d=>inRep[d.id]!==undefined?`<span class="chip g">נשלח בדוח ${fmt(inRep[d.id])}</span>`:'<span class="chip b">עוד לא נשלח</span>';
+    const grp=k=>{const ds=all.filter(d=>kindOf(d)===k);if(k==='defect')ds.sort((a,b)=>a.no-b.no);if(!ds.length)return '';
+      return `<div class="slh">${KINDS[k].pl}</div>`+ds.map(d=>`<label><input type="checkbox" data-sel="${esc(d.id)}" ${sel.has(d.id)?'checked':''}>${thumb((d.photos||[])[0])}<span class="x"><b>${k==='defect'?'#'+esc(d.no)+' ':''}${esc(d.topic||'')}</b> · ${esc(d.location||'')}<br><span class="chips" style="margin-top:4px">${k==='defect'?`<span class="chip ${d.fixed?'':'r'}">${d.fixed?'תוקן':'פתוח'}</span>`:''}<span class="chip g">${fmt(d.created)}</span>${was(d)}</span></span></label>`).join('')};
     b=`<label class="f"><span>כותרת הדוח</span><input data-f="title" value="${esc(o.title)}" placeholder="דוח פיקוח – חזית מערבית"></label>
     <div class="g2"><label class="f"><span>תאריך הדוח</span><input type="date" data-f="date" value="${esc(o.date)}"></label>
     <label class="f"><span>תאריכים שלא הייתה עבודה באתר</span><input data-f="noWork" value="${esc(o.noWork)}" placeholder="למשל: 1-5.3.26, 22-26.3.26"></label></div>
-    <label class="f"><span>התקדמות הפרויקט (כל שורה תהיה סעיף)</span><textarea data-f="progress" style="min-height:150px" placeholder="שיקום עדן החלון&#10;השלמת פסיפס בחזית&#10;צביעת חזית">${esc(o.progress)}</textarea></label>
+    <label class="f"><span>סיכום התקדמות בעמוד הראשון (כל שורה תהיה סעיף)</span><textarea data-f="progress" style="min-height:150px" placeholder="שיקום עדן החלון&#10;השלמת פסיפס בחזית&#10;צביעת חזית">${esc(o.progress)}</textarea></label>
     <label class="f"><span>שורת סיום בעמוד הראשון</span><input data-f="closing" value="${esc(o.closing)}"></label>
-    <div class="box"><h4>ליקויים שייכנסו לדוח <span class="meta" id="selN">(${[...sel].filter(i=>D.defects[i]).length} נבחרו)</span></h4>
-    <div class="tc" style="margin:0 0 10px"><button type="button" data-act="sel" data-v="open">כל הפתוחים</button><button type="button" data-act="sel" data-v="all">הכל</button><button type="button" data-act="sel" data-v="none">ניקוי</button></div>
-    <div class="sl">${ds.length?ds.map(d=>`<label><input type="checkbox" data-sel="${esc(d.id)}" ${sel.has(d.id)?'checked':''}>${thumb((d.photos||[])[0])}<span class="x"><b>#${esc(d.no)} ${esc(d.topic||'')}</b> · ${esc(d.location||'')}<br><span class="chip ${d.fixed?'':'r'}">${d.fixed?'תוקן':'פתוח'}</span></span></label>`).join(''):'<div class="meta">אין ליקויים בפרויקט.</div>'}</div></div>`;
+    <div class="box"><h4>מה ייכנס לדוח <span class="meta" id="selN">(${[...sel].filter(i=>D.defects[i]).length} נבחרו)</span></h4>
+    <div class="tc" style="margin:0 0 10px"><button type="button" data-act="sel" data-v="def">מאז הדוח הקודם</button><button type="button" data-act="sel" data-v="all">הכל</button><button type="button" data-act="sel" data-v="none">ניקוי</button></div>
+    <div class="sl">${all.length?grp('progress')+grp('note')+grp('defect'):'<div class="meta">אין רישומים בפרויקט.</div>'}</div></div>`;
     f=`<button class="btn" data-act="sh-pdf">שמירה ותצוגת PDF</button><button class="btn sec" data-act="sh-save">שמירה</button>${D.reports[o.id]?'<button class="btn dan" data-act="sh-del">מחיקה</button>':''}`;
   }else if(k==='settings'){
     b=`<div class="note">מחובר כ: ${esc(USER&&USER.email)} · הנתונים והתמונות נשמרים בענן, זמינים מהטלפון ומהמחשב.</div>
@@ -424,19 +453,27 @@ async function upload(files,key,single){
 async function saveSheet(){
   const k=SH.kind,o=SH.o;
   if(k==='project'){if(!o.name&&!o.address)return toast('נא למלא שם או כתובת');await put('projects',o.id,o);V.view='project';V.pid=o.id}
-  if(k==='defect'){if(!o.desc&&!(o.photos||[]).length)return toast('הוסיפו תיאור או תמונה');if(o.fixed&&!o.fixedDate)o.fixedDate=today();if(!o.fixed){o.fixedDate='';}
+  if(k==='defect'){if(!o.desc&&!(o.photos||[]).length)return toast('הוסיפו תיאור או תמונה');o.kind=kindOf(o);
+    if(o.kind==='defect'){if(!o.no)o.no=nextNo(o.projectId);if(o.fixed&&!o.fixedDate)o.fixedDate=today();if(!o.fixed)o.fixedDate=''}
+    else{o.fixed=false;o.fixedDate='';o.fixDoc=false}
     await put('defects',o.id,o);const p=D.projects[o.projectId];if(p)put('projects',p.id,p)}
   if(k==='report'){await put('reports',o.id,o)}
   if(k==='settings'){await put('settings','main',o)}
   if(SH.removed.length)dropImgs(SH.removed);
   const saved=o;closeSheet(true);toast('נשמר');return saved;
 }
-function newDefect(){const pid=V.pid,no=Math.max(0,...defsOf(pid).map(d=>d.no||0))+1;
-  openSheet('defect',{id:uid(),projectId:pid,no,topic:'',location:'',desc:'',photos:[],created:today(),fixed:false,fixedDate:'',fixDoc:false,fixPhotos:[],fixNote:''},'ליקוי חדש #'+no)}
+const entTitle=o=>{const k=kindOf(o);return k==='defect'?(D.defects[o.id]?'ליקוי #'+o.no:'ליקוי חדש'):k==='progress'?'עדכון התקדמות':'דגש לקבלן'};
+function newEntry(kind){const pid=V.pid;
+  openSheet('defect',{id:uid(),projectId:pid,kind,no:0,topic:'',location:'',desc:'',photos:[],created:today(),fixed:false,fixedDate:'',fixDoc:false,fixPhotos:[],fixNote:''},'')}
+function defaultSel(pid,rep){
+  const last=repsOf(pid).filter(r=>r.id!==rep.id&&(r.date||'')<=(rep.date||'9999'))[0];
+  return entsOf(pid).filter(d=>kindOf(d)==='defect'?(!d.fixed||!last||(d.fixedDate||'')>=(last.date||'')):(!last||(d.created||'')>(last.date||''))).map(d=>d.id);
+}
 function newReport(){
-  const pid=V.pid,last=repsOf(pid)[0],ds=defsOf(pid);
-  const ids=ds.filter(d=>!d.fixed||!last||(d.fixedDate||'')>=(last.date||'')).map(d=>d.id);
-  openSheet('report',{id:uid(),projectId:pid,title:last?last.title:'דוח פיקוח',date:today(),noWork:'',progress:'',closing:'דגשים וליקויים ניתן לראות בטבלה בעמודים הבאים.',defectIds:ids},'דוח פיקוח חדש');
+  const pid=V.pid,last=repsOf(pid)[0];
+  const r={id:uid(),projectId:pid,title:last?last.title:'דוח פיקוח',date:today(),noWork:'',progress:'',closing:'פירוט התקדמות העבודות, דגשים וליקויים בעמודים הבאים.',defectIds:[]};
+  r.defectIds=defaultSel(pid,r);
+  openSheet('report',r,'דוח פיקוח חדש');
   SH.dirty=true;
 }
 
@@ -449,8 +486,9 @@ document.addEventListener('click',async e=>{
   else if(a==='flt'){V.filter=id;$$('.flt button').forEach(b=>b.classList.toggle('on',b.dataset.id===id));renderDefList()}
   else if(a==='new-project')openSheet('project',{id:uid(),name:'',address:'',client:'',contractor:'',startDate:today()},'פרויקט חדש');
   else if(a==='edit-project')openSheet('project',structuredClone(D.projects[V.pid]),'פרטי פרויקט');
-  else if(a==='new-defect')newDefect();
-  else if(a==='edit-defect'){const d=D.defects[id];if(d)openSheet('defect',{fixPhotos:[],photos:[],...structuredClone(d)},'ליקוי #'+d.no)}
+  else if(a==='new-entry')newEntry(id);
+  else if(a==='edit-defect'){const d=D.defects[id];if(d)openSheet('defect',{fixPhotos:[],photos:[],...structuredClone(d),kind:kindOf(d)},'')}
+  else if(a==='kind'){if(!SH)return;SH.o.kind=id;SH.dirty=true;const st=$('#shB').scrollTop;drawSheet();$('#shT').textContent=entTitle(SH.o);$('#shB').scrollTop=st}
   else if(a==='new-report')newReport();
   else if(a==='edit-report'){const r=D.reports[id];if(r)openSheet('report',structuredClone(r),'עריכת דוח')}
   else if(a==='settings')openSheet('settings',{name:'',title:'מהנדס אזרחי',license:'',footer:'',...structuredClone(S())},'הגדרות');
@@ -459,9 +497,9 @@ document.addEventListener('click',async e=>{
   else if(a==='sh-pdf'){if(!SH)return;const r=await saveSheet().catch(()=>null);if(r&&r.id)openPreview(r.id)}
   else if(a==='sh-del'){
     const k=SH.kind,o=SH.o,added=[...SH.added];
-    const msg=k==='project'?'למחוק את הפרויקט, כל הליקויים, הדוחות והתמונות שלו? אי אפשר לבטל.':k==='defect'?'למחוק את הליקוי ואת התמונות שלו? אי אפשר לבטל.':'למחוק את הדוח? הליקויים עצמם יישארו.';
+    const msg=k==='project'?'למחוק את הפרויקט, כל הליקויים, הדוחות והתמונות שלו? אי אפשר לבטל.':k==='defect'?'למחוק את הרישום ואת התמונות שלו? אי אפשר לבטל.':'למחוק את הדוח? הרישומים עצמם יישארו.';
     if(!(await ask(msg,'מחיקה',true)))return;
-    if(k==='project'){const ds=defsOf(o.id),rs=repsOf(o.id);closeSheet(true);V.view='home';
+    if(k==='project'){const ds=entsOf(o.id),rs=repsOf(o.id);closeSheet(true);V.view='home';
       for(const d of ds){await del('defects',d.id);dropImgs([...(d.photos||[]),...(d.fixPhotos||[])])}for(const r of rs)await del('reports',r.id);await del('projects',o.id)}
     else if(k==='defect'){closeSheet(true);await del('defects',o.id);dropImgs([...(o.photos||[]),...(o.fixPhotos||[]),...added])}
     else{closeSheet(true);await del('reports',o.id)}
@@ -470,7 +508,7 @@ document.addEventListener('click',async e=>{
   else if(a==='topic'){const i=$('[data-f=topic]');i.value=t.dataset.v;SH.o.topic=t.dataset.v;SH.dirty=true}
   else if(a==='rmph'){const k=t.dataset.k,i=+t.dataset.i,arr=[...SH.o[k]];const [rm]=arr.splice(i,1);SH.o[k]=arr;SH.removed.push(rm);SH.dirty=true;$('#g-'+k).innerHTML=photoGrid(k)}
   else if(a==='rm1'){const k=t.dataset.k;SH.removed.push(SH.o[k]);SH.o[k]='';SH.dirty=true;$('#g-'+k).innerHTML=oneImg(k,'העלאה')}
-  else if(a==='sel'){const v=t.dataset.v,ds=defsOf(SH.o.projectId);SH.o.defectIds=v==='all'?ds.map(d=>d.id):v==='open'?ds.filter(d=>!d.fixed).map(d=>d.id):[];SH.dirty=true;
+  else if(a==='sel'){const v=t.dataset.v,pid=SH.o.projectId;SH.o.defectIds=v==='all'?entsOf(pid).map(d=>d.id):v==='def'?defaultSel(pid,SH.o):[];SH.dirty=true;
     $$('[data-sel]').forEach(c=>c.checked=SH.o.defectIds.includes(c.dataset.sel));$('#selN').textContent=`(${SH.o.defectIds.length} נבחרו)`}
   else if(a==='preview')openPreview(id);
   else if(a==='pv-close'){$('#pvw').classList.remove('on');$('#pvP').innerHTML=''}
@@ -510,7 +548,10 @@ document.addEventListener('change',e=>{
 let PV=null;
 function parts(r){
   const p=D.projects[r.projectId]||{},s=S();
-  const ds=(r.defectIds||[]).map(i=>D.defects[i]).filter(Boolean).sort((a,b)=>(a.no||0)-(b.no||0));
+  const chosen=(r.defectIds||[]).map(i=>D.defects[i]).filter(Boolean);
+  const ds=chosen.filter(d=>kindOf(d)==='defect').sort((a,b)=>(a.no||0)-(b.no||0));
+  const byDate=(a,b)=>(a.created||'').localeCompare(b.created||'');
+  const prog=chosen.filter(d=>kindOf(d)==='progress').sort(byDate),notes=chosen.filter(d=>kindOf(d)==='note').sort(byDate);
   const fx=ds.filter(d=>d.fixed);
   const cover=[`<div class="r-date">${fmt(r.date)}</div>`,`<div class="r-title">${esc(r.title||'דוח פיקוח')}</div>`,
    `<div class="r-info"><p><b>כתובת הפרויקט:</b> ${esc(p.address||p.name||'')}</p>${p.client?`<p><b>מזמין:</b> ${esc(p.client)}</p>`:''}${p.contractor?`<p><b>קבלן מבצע:</b> ${esc(p.contractor)}</p>`:''}
@@ -518,7 +559,7 @@ function parts(r){
   const lines=String(r.progress||'').split('\n').map(x=>x.replace(/^[\s•\-*]+/,'').trim()).filter(Boolean);
   if(lines.length){cover.push('<div class="r-h">להלן התקדמות הפרויקט עד כה:</div>');lines.forEach(l=>cover.push(`<div class="r-li">${esc(l)}</div>`))}
   if(ds.length)cover.push(`<div class="r-sum"><div><b>${ds.length}</b><span>ליקויים בדוח</span></div><div class="f"><b>${fx.length}</b><span>תוקנו</span></div><div class="f"><b>${fx.filter(d=>d.fixDoc).length}</b><span>תיקונים מתועדים</span></div><div class="o"><b>${ds.length-fx.length}</b><span>פתוחים</span></div></div>`);
-  if(r.closing&&ds.length)cover.push(`<div class="r-cl">${esc(r.closing)}</div>`);
+  if(r.closing&&chosen.length)cover.push(`<div class="r-cl">${esc(r.closing)}</div>`);
   const sigOnly=s.sigId&&s.sigText!==false;
   cover.push(`<div class="r-sig">${s.sigId?`<img crossorigin="anonymous" src="${esc(imgUrl(s.sigId))}" alt="">`:'<div style="height:50px"></div>'}${sigOnly?'':`${s.name?`<div>${esc(s.name)}</div>`:''}${s.title?`<div>${esc(s.title)}</div>`:''}${s.license?`<div>מס׳ רישיון ${esc(s.license)}</div>`:''}`}</div>`);
   const imgs=(ids,cls)=>{ids=(ids||[]).filter(okId).slice(0,4);if(!ids.length)return '';return `<div class="${ids.length>1?'ph-2':'ph-1'}">${ids.map(i=>`<img crossorigin="anonymous" src="${esc(imgUrl(i))}" alt="">`).join('')}</div>`};
@@ -528,8 +569,11 @@ function parts(r){
     const st=d.fixed?`<span class="st ok">תוקן</span>${d.fixedDate?`<div class="st-d">${fmt(d.fixedDate)}</div>`:''}<div class="st-doc ${d.fixDoc?'y':'n'}">${d.fixDoc?'תיעוד תיקון: קיים':'תיעוד תיקון: אין'}</div>${d.fixNote?`<div class="st-n">${esc(d.fixNote)}</div>`:''}`
       :`<span class="st">פתוח</span>${d.created?`<div class="st-d">נרשם ${fmt(d.created)}</div>`:''}`;
     return `<tr><td class="c-no">${esc(d.no)}</td><td class="c-tp">${esc(d.topic)}</td><td>${esc(d.location)}</td><td>${nl(d.desc)}</td><td>${st}</td><td class="c-ph">${ph}</td></tr>`});
-  return {p,s,cover,rows};
+  const row4=d=>`<tr><td class="c-tp">${esc(d.topic)}</td><td>${esc(d.location)}${d.created?`<div class="st-d">${fmt(d.created)}</div>`:''}</td><td>${nl(d.desc)}</td><td class="c-ph">${imgs(d.photos)}</td></tr>`;
+  const secs=[{t:'התקדמות העבודות',colg:COLG4,rows:prog.map(row4)},{t:'דגשים והנחיות לקבלן',colg:COLG4,rows:notes.map(row4)},{t:'מעקב ליקויים',colg:COLG,rows}].filter(x=>x.rows.length);
+  return {p,s,cover,secs};
 }
+const COLG4='<colgroup><col style="width:82px"><col style="width:76px"><col style="width:224px"><col></colgroup><thead><tr><th>נושא</th><th>מיקום</th><th>תיאור</th><th>תיעוד</th></tr></thead>';
 const COLG='<colgroup><col style="width:28px"><col style="width:70px"><col style="width:62px"><col style="width:172px"><col style="width:84px"><col></colgroup><thead><tr><th style="text-align:center">#</th><th>נושא</th><th>מיקום</th><th>תיאור</th><th>סטטוס</th><th>תיעוד</th></tr></thead>';
 function mkPage(host,html,meta){
   const w=document.createElement('div');w.className='pv';
@@ -540,20 +584,25 @@ const smallHead=(m,r)=>`<div class="rh"><img crossorigin="anonymous" src="${esc(
 async function buildPages(r,host){
   host.innerHTML='';const m=parts(r);
   const stage=document.createElement('div');stage.className='stage';
-  stage.innerHTML=`<div class="cv">${m.cover.join('')}</div><table class="dt"><tbody>${m.rows.join('')}</tbody></table>`;
+  stage.innerHTML=`<div class="cv">${m.cover.join('')}</div>`+m.secs.map(x=>`<table class="dt"><tbody>${x.rows.join('')}</tbody></table>`).join('');
   host.appendChild(stage);
   await Promise.all($$('img',stage).map(i=>i.complete?0:new Promise(ok=>{i.onload=i.onerror=ok;setTimeout(ok,15000)})));
   const pages=[];
   let pg=mkPage(host,`<div class="cvh"><img class="ban" crossorigin="anonymous" src="${esc(bannerSrc())}" alt=""><img class="lg" crossorigin="anonymous" src="${esc(logoSrc())}" alt=""></div><div class="pb"></div>`,m);pages.push(pg);
   for(const b of [...$('.cv',stage).children]){let body=$('.pb',pg);body.appendChild(b);
     if(body.scrollHeight>body.clientHeight+1&&body.children.length>1){pg=mkPage(host,smallHead(m,r)+'<div class="pb"></div>',m);pages.push(pg);$('.pb',pg).appendChild(b)}}
-  const trs=$$('tbody tr',stage);
-  if(trs.length){
-    const tpage=()=>{const p=mkPage(host,smallHead(m,r)+`<div class="pb"><table class="dt">${COLG}<tbody></tbody></table></div>`,m);pages.push(p);return p};
-    let tp=tpage();
-    for(const tr of trs){let tb=$('tbody',tp);tb.appendChild(tr);const body=$('.pb',tp);
-      if($('table',tp).offsetHeight>body.clientHeight&&tb.children.length>1){tp=tpage();$('tbody',tp).appendChild(tr)}}
-  }
+  const tabs=$$('table.dt',stage);
+  let cur=null;
+  const over=p=>{const b=$('.pb',p);return b.scrollHeight>b.clientHeight+1};
+  m.secs.forEach((x,si)=>{
+    const trs=[...tabs[si].tBodies[0].rows];let cont=false,tb;
+    const block=()=>{const w=document.createElement('div');w.className='sec';w.innerHTML=`<div class="sec-h">${esc(x.t)}${cont?' (המשך)':''}</div><table class="dt">${x.colg}<tbody></tbody></table>`;cont=true;return w};
+    const fresh=()=>{cur=mkPage(host,smallHead(m,r)+'<div class="pb"></div>',m);pages.push(cur);const w=block();$('.pb',cur).appendChild(w);tb=$('tbody',w)};
+    if(cur&&trs.length){const w=block();$('.pb',cur).appendChild(w);tb=$('tbody',w);tb.appendChild(trs[0]);
+      if(over(cur)){w.remove();cont=false;fresh();tb.appendChild(trs[0])}}
+    else{fresh();if(trs[0])tb.appendChild(trs[0])}
+    for(const tr of trs.slice(1)){tb.appendChild(tr);if(over(cur)&&tb.children.length>1){fresh();tb.appendChild(tr)}}
+  });
   stage.remove();
   pages.forEach((p,i)=>$('.pf-n',p).textContent=`עמוד ${i+1} מתוך ${pages.length}`);
   return pages;
