@@ -477,8 +477,9 @@ document.addEventListener('click',async e=>{
   else if(a==='pv-pdf')makePdf();
   else if(a==='signup'){const em=$('#lgEmail').value.trim(),pw=$('#lgPass').value;if(!em||pw.length<6)return toast('מלאו אימייל וסיסמה של 6 תווים לפחות');
     const {data,error}=await sb.auth.signUp({email:em,password:pw,options:{emailRedirectTo:location.origin+location.pathname}});
-    if(error)return toast(error.message.includes('registered')?'האימייל כבר רשום, נסו להיכנס':'יצירת החשבון נכשלה: '+error.message);
-    if(!data.session)ask('נשלח אליכם מייל אימות. לחצו על הקישור במייל, ואז חזרו לכאן והיכנסו עם האימייל והסיסמה.','הבנתי',false,'סגירה')}
+    if(error)return toast(/registered/i.test(error.message)?'האימייל כבר רשום, היכנסו עם הסיסמה':/database error/i.test(error.message)?'ההרשמה סגורה: כבר קיים חשבון במערכת':'יצירת החשבון נכשלה: '+error.message);
+    if(!data.session){const r=await sb.auth.signInWithPassword({email:em,password:pw});
+      if(r.error)ask('החשבון נוצר. אם הכניסה לא עובדת, נסו שוב בעוד דקה.','הבנתי',false,'סגירה');else toast('החשבון נוצר, ברוכים הבאים')}}
   else if(a==='forgot'){const em=$('#lgEmail').value.trim();if(!em)return toast('כתבו קודם את האימייל');
     const {error}=await sb.auth.resetPasswordForEmail(em,{redirectTo:location.origin+location.pathname});toast(error?'השליחה נכשלה':'נשלח מייל לאיפוס סיסמה')}
   else if(a==='logout'){await closeSheet(true);await sb.auth.signOut();}
