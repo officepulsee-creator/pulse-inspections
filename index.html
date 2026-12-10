@@ -375,7 +375,8 @@ function drawSheet(){
     <label class="f"><span>כתובת הפרויקט</span><input data-f="address" value="${esc(o.address)}" placeholder="רחוב, מספר, עיר"></label>
     <div class="g2"><label class="f"><span>מזמין / לקוח</span><input data-f="client" value="${esc(o.client)}" placeholder="למשל: ועד הבית"></label>
     <label class="f"><span>קבלן מבצע</span><input data-f="contractor" value="${esc(o.contractor)}"></label></div>
-    <label class="f"><span>תאריך תחילת פיקוח</span><input type="date" data-f="startDate" value="${esc(o.startDate)}"></label>`;
+    <div class="g2"><label class="f"><span>כיתוב לתאריך ההתחלה בדוח</span><input data-f="startLabel" value="${esc(o.startLabel||'תאריך תחילת פיקוח')}" placeholder="תאריך תחילת פיקוח"></label>
+    <label class="f"><span>תאריך</span><input type="date" data-f="startDate" value="${esc(o.startDate)}"></label></div>`;
     f=`<button class="btn" data-act="sh-save">שמירה</button>${D.projects[o.id]?'<button class="btn dan" data-act="sh-del">מחיקת פרויקט</button>':''}`;
   }else if(k==='defect'){
     const topics=[...new Set([...entsOf(o.projectId).map(d=>d.topic).filter(Boolean),...DEF_TOPICS])].slice(0,12);
@@ -403,7 +404,9 @@ function drawSheet(){
     const was=d=>inRep[d.id]!==undefined?`<span class="chip g">נשלח בדוח ${fmt(inRep[d.id])}</span>`:'<span class="chip b">עוד לא נשלח</span>';
     const grp=k=>{const ds=all.filter(d=>kindOf(d)===k);if(k==='defect')ds.sort((a,b)=>a.no-b.no);if(!ds.length)return '';
       return `<div class="slh">${KINDS[k].pl}</div>`+ds.map(d=>`<label><input type="checkbox" data-sel="${esc(d.id)}" ${sel.has(d.id)?'checked':''}>${thumb((d.photos||[])[0])}<span class="x"><b>${k==='defect'?'#'+esc(d.no)+' ':''}${esc(d.topic||'')}</b> · ${esc(d.location||'')}<br><span class="chips" style="margin-top:4px">${k==='defect'?`<span class="chip ${d.fixed?'':'r'}">${d.fixed?'תוקן':'פתוח'}</span>`:''}<span class="chip g">${fmt(d.created)}</span>${was(d)}</span></span></label>`).join('')};
-    b=`<label class="f"><span>כותרת הדוח</span><input data-f="title" value="${esc(o.title)}" placeholder="דוח פיקוח – חזית מערבית"></label>
+    const presets=[...new Set(['דוח פיקוח','דוח ביקור באתר','דוח התקדמות עבודות','דוח ליקויים','דוח מסירה',...repsOf(o.projectId).map(r=>r.title).filter(Boolean)])].slice(0,9);
+    b=`<label class="f"><span>כותרת הדוח (חופשית, מופיעה בעמוד הראשון, בראש כל עמוד ובשם הקובץ)</span><input data-f="title" value="${esc(o.title)}" placeholder="למשל: דוח ביקור באתר – חזית מערבית"></label>
+    <div class="tc">${presets.map(t=>`<button type="button" data-act="title-preset" data-v="${esc(t)}">${esc(t)}</button>`).join('')}</div>
     <div class="g2"><label class="f"><span>תאריך הדוח</span><input type="date" data-f="date" value="${esc(o.date)}"></label>
     <label class="f"><span>תאריכים שלא הייתה עבודה באתר</span><input data-f="noWork" value="${esc(o.noWork)}" placeholder="למשל: 1-5.3.26, 22-26.3.26"></label></div>
     <label class="f"><span>סיכום התקדמות בעמוד הראשון (כל שורה תהיה סעיף)</span><textarea data-f="progress" style="min-height:150px" placeholder="שיקום עדן החלון&#10;השלמת פסיפס בחזית&#10;צביעת חזית">${esc(o.progress)}</textarea></label>
@@ -452,7 +455,7 @@ async function upload(files,key,single){
 }
 async function saveSheet(){
   const k=SH.kind,o=SH.o;
-  if(k==='project'){if(!o.name&&!o.address)return toast('נא למלא שם או כתובת');await put('projects',o.id,o);V.view='project';V.pid=o.id}
+  if(k==='project'){if(!o.name&&!o.address)return toast('נא למלא שם או כתובת');V.view='project';V.pid=o.id;V.tab='defects';await put('projects',o.id,o);render()}
   if(k==='defect'){if(!o.desc&&!(o.photos||[]).length)return toast('הוסיפו תיאור או תמונה');o.kind=kindOf(o);
     if(o.kind==='defect'){if(!o.no)o.no=nextNo(o.projectId);if(o.fixed&&!o.fixedDate)o.fixedDate=today();if(!o.fixed)o.fixedDate=''}
     else{o.fixed=false;o.fixedDate='';o.fixDoc=false}
@@ -505,6 +508,7 @@ document.addEventListener('click',async e=>{
     else{closeSheet(true);await del('reports',o.id)}
     toast('נמחק');
   }
+  else if(a==='title-preset'){const i=$('[data-f=title]');i.value=t.dataset.v;SH.o.title=t.dataset.v;SH.dirty=true;i.focus()}
   else if(a==='topic'){const i=$('[data-f=topic]');i.value=t.dataset.v;SH.o.topic=t.dataset.v;SH.dirty=true}
   else if(a==='rmph'){const k=t.dataset.k,i=+t.dataset.i,arr=[...SH.o[k]];const [rm]=arr.splice(i,1);SH.o[k]=arr;SH.removed.push(rm);SH.dirty=true;$('#g-'+k).innerHTML=photoGrid(k)}
   else if(a==='rm1'){const k=t.dataset.k;SH.removed.push(SH.o[k]);SH.o[k]='';SH.dirty=true;$('#g-'+k).innerHTML=oneImg(k,'העלאה')}
@@ -555,7 +559,7 @@ function parts(r){
   const fx=ds.filter(d=>d.fixed);
   const cover=[`<div class="r-date">${fmt(r.date)}</div>`,`<div class="r-title">${esc(r.title||'דוח פיקוח')}</div>`,
    `<div class="r-info"><p><b>כתובת הפרויקט:</b> ${esc(p.address||p.name||'')}</p>${p.client?`<p><b>מזמין:</b> ${esc(p.client)}</p>`:''}${p.contractor?`<p><b>קבלן מבצע:</b> ${esc(p.contractor)}</p>`:''}
-   ${p.startDate?`<p><b>תאריך תחילת פיקוח:</b> ${fmt(p.startDate)}</p>`:''}${r.noWork?`<p><b>תאריכים שלא הייתה עבודה של הקבלן באתר:</b> ${esc(r.noWork)}</p>`:''}</div>`];
+   ${p.startDate?`<p><b>${esc(p.startLabel||'תאריך תחילת פיקוח')}:</b> ${fmt(p.startDate)}</p>`:''}${r.noWork?`<p><b>תאריכים שלא הייתה עבודה של הקבלן באתר:</b> ${esc(r.noWork)}</p>`:''}</div>`];
   const lines=String(r.progress||'').split('\n').map(x=>x.replace(/^[\s•\-*]+/,'').trim()).filter(Boolean);
   if(lines.length){cover.push('<div class="r-h">להלן התקדמות הפרויקט עד כה:</div>');lines.forEach(l=>cover.push(`<div class="r-li">${esc(l)}</div>`))}
   if(ds.length)cover.push(`<div class="r-sum"><div><b>${ds.length}</b><span>ליקויים בדוח</span></div><div class="f"><b>${fx.length}</b><span>תוקנו</span></div><div class="f"><b>${fx.filter(d=>d.fixDoc).length}</b><span>תיקונים מתועדים</span></div><div class="o"><b>${ds.length-fx.length}</b><span>פתוחים</span></div></div>`);
@@ -636,7 +640,8 @@ async function makePdf(){
       finally{home.appendChild(pg)}
     }
     const p=D.projects[PV.r.projectId]||{};
-    const name=`דוח פיקוח - ${(p.name||'').replace(/[\\/:*?"<>|]/g,'')} - ${fmt(PV.r.date).replace(/\//g,'.')}.pdf`;
+    const clean=v=>String(v||'').replace(/[\\/:*?"<>|]/g,'').trim();
+    const name=`${clean(PV.r.title)||'דוח'} - ${clean(p.name)} - ${fmt(PV.r.date).replace(/\//g,'.')}.pdf`;
     const blob=doc.output('blob');busy.classList.remove('on');
     const file=new File([blob],name,{type:'application/pdf'});
     const download=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)};
