@@ -296,6 +296,7 @@ const kindOf=d=>KINDS[d&&d.kind]?d.kind:'defect';
 const entsOf=pid=>Object.values(D.defects).filter(d=>d.projectId===pid).sort((a,b)=>(b.created||'').localeCompare(a.created||'')||(b.updated||0)-(a.updated||0));
 const defsOf=pid=>Object.values(D.defects).filter(d=>d.projectId===pid&&kindOf(d)==='defect').sort((a,b)=>(b.no||0)-(a.no||0));
 const nextNo=pid=>Math.max(0,...defsOf(pid).map(d=>d.no||0))+1;
+const prevNoWork=(pid,rep)=>repsOf(pid).find(r=>r.id!==rep.id&&(r.date||'')<=(rep.date||'9999')&&String(r.noWork||'').trim());
 const repsOf=pid=>Object.values(D.reports).filter(r=>r.projectId===pid).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.updated||0)-(a.updated||0));
 function stats(pid){const ds=defsOf(pid),f=ds.filter(d=>d.fixed);return{all:ds.length,fixed:f.length,open:ds.length-f.length,doc:f.filter(d=>d.fixDoc).length}}
 let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),3200)}
@@ -416,7 +417,8 @@ function drawSheet(){
     <label class="f"><span>מטרת הביקור</span><input data-f="purpose" value="${esc(o.purpose)}" placeholder="למשל: בדיקת סדקים בחזית לבקשת הנציגות"></label>
     <label class="f"><span>נוכחים בביקור</span><input data-f="attendees" value="${esc(o.attendees)}" placeholder="למשל: יו״ר הנציגות, נציג הקבלן"></label>`
     :`<div class="g2"><label class="f"><span>תאריך הדוח</span><input type="date" data-f="date" value="${esc(o.date)}"></label>
-    <label class="f"><span>תאריכים שלא הייתה עבודה באתר</span><input data-f="noWork" value="${esc(o.noWork)}" placeholder="למשל: 1-5.3.26, 22-26.3.26"></label></div>`}
+    </div><label class="f"><span>תאריכים שלא הייתה עבודה באתר (מצטבר מהדוחות הקודמים)</span><input data-f="noWork" value="${esc(o.noWork)}" placeholder="למשל: 1-5.3.26, 22-26.3.26"></label>
+    <div id="nwHint">${nwHint(o)}</div>`}
     <label class="f"><span>${RTo.sumL} (כל שורה תהיה סעיף)</span><textarea data-f="progress" style="min-height:150px" placeholder="${RTo.sumP}">${esc(o.progress)}</textarea></label>
     <label class="f"><span>שורת סיום בעמוד הראשון</span><input data-f="closing" value="${esc(o.closing)}"></label>
     <div class="box"><h4>מה ייכנס לדוח <span class="meta" id="selN">(${[...sel].filter(i=>D.defects[i]).length} נבחרו)</span></h4>
@@ -473,6 +475,10 @@ async function saveSheet(){
   if(SH.removed.length)dropImgs(SH.removed);
   const saved=o;closeSheet(true);toast('נשמר');return saved;
 }
+function nwHint(o){const pr=prevNoWork(o.projectId,o);if(!pr)return '';const v=String(pr.noWork).trim(),cur=String(o.noWork||'').trim();
+  if(cur===v)return `<div class="meta" style="margin:-6px 0 12px">ממשיך מהדוח מ-${fmt(pr.date)}. הוסיפו בסוף תאריכים חדשים שבהם לא עבדו.</div>`;
+  if(cur.startsWith(v))return `<div class="meta" style="margin:-6px 0 12px">כולל את התאריכים מהדוח מ-${fmt(pr.date)}, ועוד תאריכים חדשים.</div>`;
+  return `<div class="meta" style="margin:-6px 0 12px">בדוח מ-${fmt(pr.date)}: ${esc(v)} <button type="button" class="btn sec sm" data-act="nw-copy" style="margin-inline-start:6px">${cur?'הוספה לפני הקיים':'העתקה'}</button></div>`}
 const entTitle=o=>{const k=kindOf(o);return k==='defect'?(D.defects[o.id]?'ליקוי #'+o.no:'ליקוי חדש'):k==='progress'?'עדכון מצב':'דגש / המלצה'};
 function newEntry(kind){const pid=V.pid;
   openSheet('defect',{id:uid(),projectId:pid,kind,no:0,topic:'',location:'',desc:'',photos:[],created:today(),fixed:false,fixedDate:'',fixDoc:false,fixPhotos:[],fixNote:''},'')}
@@ -485,6 +491,7 @@ function newReport(){
   const type=last?rtOf(last):'sup';
   const r={id:uid(),projectId:pid,type,title:last?last.title:RT[type].title,date:today(),noWork:'',purpose:'',attendees:'',progress:'',closing:last&&last.closing?last.closing:RT[type].closing,defectIds:[]};
   r.defectIds=defaultSel(pid,r);
+  const pn=prevNoWork(pid,r);if(pn)r.noWork=String(pn.noWork).trim();
   openSheet('report',r,'דוח חדש');
   SH.dirty=true;
 }
@@ -520,6 +527,8 @@ document.addEventListener('click',async e=>{
   else if(a==='rtype'){if(!SH)return;const o=SH.o,old=RT[rtOf(o)],nw=RT[id];if(!nw)return;
     if(!o.title||o.title===old.title)o.title=nw.title;if(!o.closing||o.closing===old.closing)o.closing=nw.closing;
     o.type=id;SH.dirty=true;const st=$('#shB').scrollTop;drawSheet();$('#shB').scrollTop=st}
+  else if(a==='nw-copy'){if(!SH)return;const pr=prevNoWork(SH.o.projectId,SH.o);if(!pr)return;const v=String(pr.noWork).trim(),cur=String(SH.o.noWork||'').trim();
+    SH.o.noWork=cur?v+', '+cur:v;SH.dirty=true;$('[data-f=noWork]').value=SH.o.noWork;$('#nwHint').innerHTML=nwHint(SH.o)}
   else if(a==='title-preset'){const i=$('[data-f=title]');i.value=t.dataset.v;SH.o.title=t.dataset.v;SH.dirty=true;i.focus()}
   else if(a==='topic'){const i=$('[data-f=topic]');i.value=t.dataset.v;SH.o.topic=t.dataset.v;SH.dirty=true}
   else if(a==='rmph'){const k=t.dataset.k,i=+t.dataset.i,arr=[...SH.o[k]];const [rm]=arr.splice(i,1);SH.o[k]=arr;SH.removed.push(rm);SH.dirty=true;$('#g-'+k).innerHTML=photoGrid(k)}
@@ -551,6 +560,7 @@ document.addEventListener('input',e=>{
   if(t.id==='q'){V.q=t.value;renderDefList();return}
   if(!SH||!t.dataset.f)return;
   SH.o[t.dataset.f]=t.type==='checkbox'?t.checked:t.value;SH.dirty=true;
+  if((t.dataset.f==='noWork'||t.dataset.f==='date')&&$('#nwHint'))$('#nwHint').innerHTML=nwHint(SH.o);
   if(t.dataset.f==='fixed'){$('#fixsec').classList.toggle('fixon',t.checked);if(t.checked&&!SH.o.fixedDate){SH.o.fixedDate=today();const d=$('[data-f=fixedDate]');if(d)d.value=SH.o.fixedDate}}
 });
 document.addEventListener('change',e=>{
